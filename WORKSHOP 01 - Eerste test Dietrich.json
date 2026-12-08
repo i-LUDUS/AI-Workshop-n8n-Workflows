@@ -1,0 +1,65 @@
+{
+  "name": "VIVES_01 - Eerste test Dietrich",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "32b71b7c-d945-4796-925c-eed88577b03f",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "04ee5e29-1030-4a5e-af15-415aea5225c2",
+              "name": "bericht",
+              "value": "Mijn n8n werkt",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "61682082-5e02-48c5-9697-3348f70bc220",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "97d4754c-14e4-4cb6-9470-42972ab878c3",
+  "meta": {
+    "instanceId": "2b892984cd4642d2e3ecd34c5bd10b36e9f4f57a7478b3f120cac457292657bc"
+  },
+  "nodeGroups": [],
+  "id": "fwii2fna2EczH5R2",
+  "tags": []
+}

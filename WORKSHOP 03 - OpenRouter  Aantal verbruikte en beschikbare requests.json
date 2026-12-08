@@ -1,0 +1,96 @@
+{
+  "name": "VIVES_03 - OpenRouter  Aantal verbruikte en beschikbare requests",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://openrouter.ai/api/v1/key",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        336,
+        0
+      ],
+      "id": "9408f70f-a9d9-4841-9bff-7f3dc8528961",
+      "name": "HTTP Request",
+      "credentials": {
+        "openRouterApi": {
+          "id": "FrYSwk03E2hFx5OU",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "=Free Model Daily Requests",
+        "completionMessage": "=Verbruikte requests =  {{ $json.data.free_model_daily_requests.used }}\nLimiet = {{ $json.data.free_model_daily_requests.limit }}\nBeschikbare requests = {{ $json.data.free_model_daily_requests.remaining }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        608,
+        0
+      ],
+      "id": "1dd39ec8-b483-4b9e-b31f-c4b01bc5af31",
+      "name": "Form",
+      "webhookId": "3bf11389-64c9-4f84-9a20-22a053bcf5f1"
+    },
+    {
+      "parameters": {
+        "formTitle": "OpenRouter - Overzicht van het verbruik",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        80,
+        0
+      ],
+      "id": "a40a5505-ddf8-4d6a-9ee9-9f252ad81996",
+      "name": "On form submission",
+      "webhookId": "1e90a4d8-17ab-4fb0-bbba-5a3614ed672f"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d252ead1-497a-435c-a524-d4327a5d0ee3",
+  "meta": {
+    "instanceId": "2b892984cd4642d2e3ecd34c5bd10b36e9f4f57a7478b3f120cac457292657bc"
+  },
+  "nodeGroups": [],
+  "id": "MDZnZ89rc43ZLgbp",
+  "tags": []
+}

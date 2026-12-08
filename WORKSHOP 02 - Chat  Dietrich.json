@@ -1,0 +1,91 @@
+{
+  "name": "VIVES_02 - Chat  Dietrich",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "774eb8a2-2a03-401b-9472-b5d629071091",
+      "name": "When chat message received",
+      "webhookId": "1c6830db-1886-4bcd-b910-f853c44a4873"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "01cad8a6-8576-4194-bde7-339fd4c843bf",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        96,
+        208
+      ],
+      "id": "cfb8ae38-d1c0-4132-a564-29cc8a48e68d",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "FrYSwk03E2hFx5OU",
+          "name": "OpenRouter account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "df5ae64f-bb02-4bac-a60d-8c8f55a60868",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2b892984cd4642d2e3ecd34c5bd10b36e9f4f57a7478b3f120cac457292657bc"
+  },
+  "nodeGroups": [],
+  "id": "Uu6fX4xOtTW2f2TX",
+  "tags": []
+}

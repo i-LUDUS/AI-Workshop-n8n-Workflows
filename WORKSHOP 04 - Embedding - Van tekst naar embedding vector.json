@@ -1,0 +1,137 @@
+{
+  "name": "VIVES_04 - Embedding - Van tekst naar embedding vector",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Embedding",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Tekst"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        432,
+        224
+      ],
+      "id": "dbb2561d-8ff9-4d08-b318-f90d65b1344e",
+      "name": "On form submission1",
+      "webhookId": "76aa205a-cc35-48f8-bdd1-81a4a377b5fa"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/embeddings",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  \"model\": \"nvidia/nemotron-3.5-embed-1b:free\",\n  \"input\": $json.Tekst\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        688,
+        224
+      ],
+      "id": "f0e82b84-da62-43a2-a81e-a3dcadd878f5",
+      "name": "HTTP Request1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "FrYSwk03E2hFx5OU",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "={{ '</pre><h2>Volledige vector</h2><pre>' + JSON.stringify($json.data[0].embedding, null, 2) + '</pre>' }}"
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        880,
+        224
+      ],
+      "id": "54dbe90c-b1ce-48b1-951b-ff1c99395456",
+      "name": "Form1",
+      "webhookId": "30eeff88-7041-44f7-a3f4-3c2e16861958"
+    },
+    {
+      "parameters": {
+        "content": "Het Nemotron-model levert voor elke tekst een vector van 2.048 getallen op",
+        "height": 336,
+        "width": 448
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        624,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "51aba18d-3028-4a41-b251-f70b5161ed17",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Invulformulier voor tekst-invoer",
+        "height": 336,
+        "width": 208
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        368,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "a1d4a515-6579-470a-9d9d-1aaa008dc495",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Form1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d3f479f1-0ed6-464d-a983-58bb4d4d6f4f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2b892984cd4642d2e3ecd34c5bd10b36e9f4f57a7478b3f120cac457292657bc"
+  },
+  "nodeGroups": [],
+  "id": "tjcZyFW9qhXbhhFK",
+  "tags": []
+}
