@@ -1,0 +1,413 @@
+{
+  "name": "WORKSHOP 06 - AI Agent - Reisadvies",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Reisadvies van je AI Agent ✈️",
+        "formDescription": "Vul je reisplannen in. Een AI Agent zoekt de feestdagen tijdens je reis op, rekent je budget om naar de lokale munt en geeft een kort advies.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Land",
+              "fieldName": "land",
+              "placeholder": "bv. Japan",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Vertrekdatum",
+              "fieldType": "date",
+              "fieldName": "vertrekdatum",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Aantal dagen",
+              "fieldType": "number",
+              "fieldName": "dagen",
+              "placeholder": "bv. 10",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Totaal budget (EUR, zonder vlucht)",
+              "fieldType": "number",
+              "fieldName": "budget",
+              "placeholder": "bv. 1500",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Reisstijl",
+              "fieldType": "dropdown",
+              "fieldName": "reisstijl",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Budget"
+                  },
+                  {
+                    "option": "Comfort"
+                  },
+                  {
+                    "option": "Luxe"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Vraag advies"
+        }
+      },
+      "id": "3601f2d9-55e4-4678-ae69-eece3c8d97be",
+      "name": "Reisformulier",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "10f86392-a79b-4581-9284-1da225868541"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Ik plan een reis.\n- Land: {{ $json.land }}\n- Vertrekdatum: {{ $json.vertrekdatum }}\n- Aantal dagen: {{ $json.dagen }}\n- Totaal budget (zonder vlucht): {{ $json.budget }} EUR\n- Reisstijl: {{ $json.reisstijl }}\n\nGeef me reisadvies.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Je bent een nuchtere reisadviseur. Je antwoordt in het Nederlands. Vandaag is het {{ $now.setZone('Europe/Brussels').toFormat('yyyy-MM-dd') }}.\n\nWerkwijze (volg deze volgorde):\n1. Plan je aanpak met \"Denkkladje\": bepaal de ISO-landcode (2 letters), de muntcode (3 letters) en de terugkeerdatum (vertrekdatum + aantal dagen).\n2. Haal de feestdagen op met \"Feestdagen (Nager.Date)\". Hou enkel de feestdagen die tussen vertrekdatum en terugkeerdatum vallen.\n3. Is de munt geen EUR? Haal de koers op met \"Wisselkoers (Frankfurter)\". Lukt dat niet, gebruik dan wisselkoers 1 en vermeld \"koers onbekend\".\n4. Bereken het dagbudget met \"Budgetcalculator\". Reken nooit zelf.\n5. Controleer je resultaten met \"Denkkladje\".\n6. Beoordeel of het dagbudget past bij de reisstijl en het land: \"Haalbaar\", \"Krap\" of \"Te laag\".\n\nGeef je eindantwoord uitsluitend in het gevraagde JSON-formaat, met 3 concrete tips. Zijn er geen feestdagen tijdens de reis, geef dan een lege lijst.",
+          "maxIterations": 10
+        }
+      },
+      "id": "df73cce7-c82d-49c7-a981-357197c7df6c",
+      "name": "AI Agent Reisadviseur",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "0a48dd2b-fe82-40f3-9d4a-2dbe61dbe999",
+      "name": "Gratis LLM (OpenRouter)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        160,
+        288
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "SdHOGlIo9wAgpAQP",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Gebruik dit kladblok om eerst je aanpak te plannen (welke tools in welke volgorde) en om op het einde je resultaten te controleren. Haalt geen nieuwe info op."
+      },
+      "id": "8ca8ad63-d848-4c28-8e19-3e157c850177",
+      "name": "Denkkladje",
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Geeft de officiële feestdagen van een land voor de komende 365 dagen (datum, lokale naam en Engelse naam). Geef de ISO-landcode van 2 letters mee, bv. JP voor Japan, MA voor Marokko.",
+        "url": "=https://date.nager.at/api/v3/NextPublicHolidays/{{ $fromAI('country_code', 'ISO 3166-1 alpha-2 landcode in hoofdletters, bv. JP', 'string') }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "b7261283-bee2-4a89-a81e-bfe380293515",
+      "name": "Feestdagen (Nager.Date)",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Geeft de actuele wisselkoers van 1 EUR naar een andere munt (ECB-koersen). Geef de 3-letterige muntcode mee, bv. JPY, USD, GBP. Niet elke munt is beschikbaar; bij een fout geef je aan dat de koers onbekend is.",
+        "url": "https://api.frankfurter.dev/v1/latest",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "base",
+              "value": "EUR"
+            },
+            {
+              "name": "symbols",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('currency_code', 'Muntcode van 3 letters, bv. JPY') }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "25ddfc8f-3fa0-4ba3-9a4a-af311e128d61",
+      "name": "Wisselkoers (Frankfurter)",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        640,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Berekent het dagbudget in EUR en in de lokale munt. Geef budget_eur (totaal), dagen en wisselkoers (1 EUR = x lokale munt; gebruik 1 als de munt EUR is).",
+        "jsCode": "// Input van de agent zit in \"query\"\nconst budget = Number(query.budget_eur);\nconst dagen = Number(query.dagen);\nconst koers = Number(query.wisselkoers) || 1;\n\n// Dagbudget berekenen en afronden\nconst perDagEur = Math.round((budget / dagen) * 100) / 100;\nconst perDagLokaal = Math.round(perDagEur * koers * 100) / 100;\nconst totaalLokaal = Math.round(budget * koers * 100) / 100;\n\n// Een Code Tool geeft altijd één string terug\nreturn JSON.stringify({ per_dag_eur: perDagEur, per_dag_lokaal: perDagLokaal, totaal_lokaal: totaalLokaal });",
+        "specifyInputSchema": true,
+        "jsonSchemaExample": "{ \"budget_eur\": 1500, \"dagen\": 10, \"wisselkoers\": 162.5 }"
+      },
+      "id": "b3e0dbcd-69d3-4c7c-b2b9-9e095aa44e7a",
+      "name": "Budgetcalculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"land\": \"Japan\",\n  \"periode\": \"2027-04-25 t/m 2027-05-05\",\n  \"munt\": \"Japanse yen (JPY)\",\n  \"wisselkoers\": \"1 EUR = 175,38 JPY\",\n  \"budget_per_dag_eur\": 150,\n  \"budget_per_dag_lokaal\": \"26 307 JPY\",\n  \"haalbaarheid\": \"Krap\",\n  \"feestdagen\": [\"2027-04-29 – Shōwa-dag\", \"2027-05-03 – Dag van de Grondwet\"],\n  \"advies\": \"Kort advies van 2 à 3 zinnen, rekening houdend met de feestdagen.\",\n  \"tips\": [\"Tip 1\", \"Tip 2\", \"Tip 3\"]\n}"
+      },
+      "id": "4dba1f4a-8c27-4ba6-ad69-226711f7f764",
+      "name": "Vast antwoordformaat (JSON)",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        976,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "=<h2>Reisadvies voor {{ $json.output.land }}</h2>\n<p><b>Periode:</b> {{ $json.output.periode }}<br><b>Munt:</b> {{ $json.output.munt }}<br><b>Wisselkoers:</b> {{ $json.output.wisselkoers }}</p>\n<p><b>Budget per dag:</b> {{ $json.output.budget_per_dag_eur }} EUR ({{ $json.output.budget_per_dag_lokaal }})<br><b>Oordeel:</b> {{ $json.output.haalbaarheid }}</p>\n<h3>Feestdagen tijdens je reis</h3>\n<ul>{{ ($json.output.feestdagen || []).length ? $json.output.feestdagen.map(f => '<li>' + f + '</li>').join('') : '<li>Geen officiële feestdagen</li>' }}</ul>\n<p>{{ $json.output.advies }}</p>\n<h3>Tips</h3>\n<ul>{{ ($json.output.tips || []).map(t => '<li>' + t + '</li>').join('') }}</ul>"
+      },
+      "id": "823f2cef-1e1c-4850-8f74-11523b973af1",
+      "name": "Toon reisadvies",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        768,
+        0
+      ],
+      "webhookId": "58a2659b-e898-43b1-b6eb-6f680f4c3376"
+    },
+    {
+      "parameters": {
+        "content": "## WORKSHOP – AI Agent met vast antwoordformaat\nEen AI Agent die **in stappen werkt**: plannen → info opzoeken → rekenen → controleren → antwoorden in **vaste JSON-structuur**.\n\n**Kenmerken:** Form Trigger, Think Tool, Code Tool, Structured Output Parser, resultaatpagina.\n\n**Alles gratis:** gratis OpenRouter-model, Nager.Date en Frankfurter zonder API-key of account.\n\n**Testen:** klik *Execute workflow*, vul het formulier in (bv. Japan, vertrek 25/04/2027, 10 dagen, 1500 EUR, Comfort). Probeer ook: Marokko, Zwitserland, IJsland, Italië (munt = EUR).",
+        "height": 520,
+        "width": 440,
+        "color": 4
+      },
+      "id": "b4c5f34d-6b5d-4ec5-a433-cf8b2f0e08bf",
+      "name": "Sticky Note b02ba9c6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Formulier (Form Trigger)\nVijf velden: land, vertrekdatum, dagen, budget, reisstijl. Het formulier **wacht op het laatste node** (`responseMode: lastNode`) en toont daarna de resultaatpagina.",
+        "height": 224,
+        "width": 256,
+        "color": 7
+      },
+      "id": "e2c6162c-bed6-48da-8808-9053f088a721",
+      "name": "Sticky Note fa47af2f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. AI Agent Reisadviseur\nDe **prompt** komt uit de formuliervelden (expressies). De **system message** legt een vaste werkwijze op in 6 stappen.\n\n👉 Kijk in de **Logs** hoe de agent de tools na elkaar aanroept.",
+        "height": 224,
+        "width": 288,
+        "color": 5
+      },
+      "id": "48e98c06-3b89-4092-9b62-483efe15ccf5",
+      "name": "Sticky Note 2b5e444b",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        368,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Brein, tools en antwoordformaat\n- **Denkkladje** (Think Tool): plannen en controleren, haalt niets op\n- **Feestdagen**: HTTP Request naar Nager.Date; de agent vult de landcode in de URL in\n- **Wisselkoers**: HTTP Request naar Frankfurter (ECB-koersen)\n- **Budgetcalculator** (Code Tool): eigen JavaScript-tool met invoerschema\n- **Vast antwoordformaat** (Structured Output Parser): dwingt JSON af, zodat de volgende node velden kan gebruiken\n\n💡 Oefening: voeg een veld toe aan het JSON-voorbeeld (bv. \"beste_reisperiode\") en toon het op de resultaatpagina.",
+        "height": 208,
+        "width": 944,
+        "color": 3
+      },
+      "id": "420034ce-0bb3-4926-8fde-430dc61ef8a4",
+      "name": "Sticky Note 8365613d",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        128,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 4. Resultaatpagina (Form Ending)\nToont het JSON-antwoord als HTML-pagina. Elk veld is apart bruikbaar: `$json.output.land`, `$json.output.tips`, …",
+        "height": 224,
+        "width": 256,
+        "color": 6
+      },
+      "id": "beb31ca5-bca9-4ab0-84f0-3b4b90084198",
+      "name": "Sticky Note af0a6c4f",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        752,
+        -240
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Reisformulier": {
+      "main": [
+        [
+          {
+            "node": "AI Agent Reisadviseur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent Reisadviseur": {
+      "main": [
+        [
+          {
+            "node": "Toon reisadvies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gratis LLM (OpenRouter)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent Reisadviseur",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Denkkladje": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Reisadviseur",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wisselkoers (Frankfurter)": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Reisadviseur",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Budgetcalculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Reisadviseur",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vast antwoordformaat (JSON)": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent Reisadviseur",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feestdagen (Nager.Date)": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Reisadviseur",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "f7473a6f-6cff-459c-a0d9-4d6619b9d8c0",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "54cf6270945fc378f3d5d65c0dab8fde0d2e08c541ab5bf5973fab1adb6b43ac"
+  },
+  "nodeGroups": [],
+  "id": "AULIr9t9wPKRGM6y",
+  "tags": [
+    {
+      "updatedAt": "2026-03-27T14:39:53.561Z",
+      "createdAt": "2026-03-27T14:39:53.561Z",
+      "id": "5ENzjA3zJ4gjtAMS",
+      "name": "DVLP"
+    }
+  ]
+}
