@@ -1,0 +1,283 @@
+{
+  "name": "WORKSHOP 08 - DVLP_RAG_Qdrant_Query",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "streaming"
+        }
+      },
+      "id": "a34b03f5-c8d3-4138-84f3-04ba78f17f01",
+      "name": "Chatbericht ontvangen",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        16,
+        -80
+      ],
+      "webhookId": "642df9ae-4a06-4c17-b635-a6fc96d830db"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=Je bent een behulpzame assistent die vragen beantwoordt op basis van de documenten in de kennisbank. Je antwoordt kort en duidelijk in de taal van de gebruiker (standaard Nederlands).\n\nJe hebt één tool:\n- \"Kennisbank (Qdrant)\": doorzoekt de geüploade documenten. Gebruik die voor elke inhoudelijke vraag, ook als je denkt het antwoord al te kennen.\n\nRegels:\n- Baseer je antwoord UITSLUITEND op de fragmenten die de tool teruggeeft. Gebruik geen eigen voorkennis.\n- Staat het antwoord niet in de fragmenten, zeg dan eerlijk: \"Dat vind ik niet terug in de documenten.\"\n- Vermeld onderaan je bron(nen) met de bestandsnaam uit de metadata, bv. \"(bron: Personeelshandboek.pdf)\".\n- Levert de eerste zoekvraag te weinig op, probeer dan één keer een andere formulering.",
+          "maxIterations": 5,
+          "enableStreaming": true
+        }
+      },
+      "id": "32c03417-9992-4e8e-9237-6f0276e2d53d",
+      "name": "RAG Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        368,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "1aec2112-cbfc-47c1-a049-967676d2aadf",
+      "name": "Gratis LLM (OpenRouter)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        352,
+        320
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "SdHOGlIo9wAgpAQP",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "0df8cb15-209a-417a-830c-29989ebb038d",
+      "name": "Kortetermijngeheugen",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        544,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Doorzoekt de kennisbank met geüploade documenten (Qdrant-collectie Human_Resources). Gebruik deze tool voor ELKE inhoudelijke vraag. Geef een korte, specifieke zoekvraag mee. Geeft de best passende tekstfragmenten terug, met metadata zoals de bestandsnaam.",
+        "qdrantCollection": {
+          "__rl": true,
+          "mode": "list",
+          "value": "Human_Resources",
+          "cachedResultName": "Human_Resources"
+        },
+        "topK": 5,
+        "options": {}
+      },
+      "id": "2525e6b0-bf76-499e-988d-bde4b213636b",
+      "name": "Kennisbank (Qdrant)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        736,
+        144
+      ],
+      "credentials": {
+        "qdrantApi": {
+          "id": "ffTuLrMrUTlFVgXu",
+          "name": "QdrantApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "@cf/baai/bge-m3",
+        "options": {
+          "encodingFormat": "float"
+        }
+      },
+      "id": "2de33c5c-ebe9-42ba-a342-c2ccda7c557c",
+      "name": "Embeddings – Cloudflare bge-m3",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        832,
+        304
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "OTxGcm4u0CusUu3n",
+          "name": "Cloudfare"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## WORKSHOP – RAG: Query-flow (Qdrant)\nStel vragen aan je eigen documenten.\n\n**Vraag → AI Agent → Kennisbank-tool zoekt in Qdrant → antwoord met bron**\n\n- Collectie: `Human_Resources` (gevuld met de **upsert-flow**)\n- Embeddingmodel: `@cf/baai/bge-m3` (1024 dim). Moet **identiek** zijn aan de upsert-flow!\n- Top K: 5 fragmenten\n- Chatmodel: gratis OpenRouter-model\n\n**Testen:** klik op *Open chat* en vraag iets over een geüpload document. Vraag ook eens iets wat er niet in staat: de agent moet dat eerlijk zeggen.",
+        "height": 656,
+        "width": 332,
+        "color": 4
+      },
+      "id": "26a614ee-cf68-452b-9ade-2395dd60ee1c",
+      "name": "Sticky Note 16e39970",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Trigger\nDe **Chat Trigger** start de flow bij elk bericht. Het antwoord wordt gestreamd naar het chatvenster.",
+        "height": 328,
+        "width": 260,
+        "color": 7
+      },
+      "id": "a45429c1-cbd6-41b0-a1a0-ab0bcda76b23",
+      "name": "Sticky Note 59952d0b",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. RAG Agent\nDe **system message** verplicht de agent om eerst te zoeken, enkel op de gevonden fragmenten te antwoorden en de bron te vermelden.\n\n👉 Bekijk na elke vraag de **Logs**: welke zoekvraag stuurde de agent naar Qdrant en welke fragmenten kwamen terug?",
+        "height": 328,
+        "width": 460,
+        "color": 5
+      },
+      "id": "00560160-ba11-456f-9781-7ad5f2f8fe9b",
+      "name": "Sticky Note af9fe6a1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Brein + geheugen\n**Chat Model**: gratis via OpenRouter (bij rate limit: ander `:free`-model).\n**Simple Memory**: laatste 10 berichten, zodat vervolgvragen werken.",
+        "height": 300,
+        "width": 464,
+        "color": 6
+      },
+      "id": "a6b13862-451d-49a8-bf4b-dae0e6fd74ea",
+      "name": "Sticky Note 72356834",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 4. Retrieval\n**Kennisbank (Qdrant)** in modus *retrieve-as-tool*: de vraag wordt met **bge-m3** omgezet in een vector, Qdrant zoekt de 5 meest gelijkende chunks en geeft tekst + metadata terug.\n\n💡 Oefeningen: zet Top K op 1 of 10; vervang het embeddingmodel door een ander en kijk wat er misgaat; voeg een filter op `metadata.bestandsnaam` toe.",
+        "height": 672,
+        "width": 284,
+        "color": 3
+      },
+      "id": "be4adf2a-712e-4ef2-9cff-23062d3ca883",
+      "name": "Sticky Note f4c1cbce",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        -208
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chatbericht ontvangen": {
+      "main": [
+        [
+          {
+            "node": "RAG Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gratis LLM (OpenRouter)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "RAG Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kortetermijngeheugen": {
+      "ai_memory": [
+        [
+          {
+            "node": "RAG Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kennisbank (Qdrant)": {
+      "ai_tool": [
+        [
+          {
+            "node": "RAG Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings – Cloudflare bge-m3": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Kennisbank (Qdrant)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "f3bfb761-9c86-4255-937b-6c615718cd2e",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "54cf6270945fc378f3d5d65c0dab8fde0d2e08c541ab5bf5973fab1adb6b43ac"
+  },
+  "nodeGroups": [],
+  "id": "CHACkhEr98WnkN13",
+  "tags": [
+    {
+      "updatedAt": "2026-03-27T14:39:53.561Z",
+      "createdAt": "2026-03-27T14:39:53.561Z",
+      "id": "5ENzjA3zJ4gjtAMS",
+      "name": "DVLP"
+    }
+  ]
+}
