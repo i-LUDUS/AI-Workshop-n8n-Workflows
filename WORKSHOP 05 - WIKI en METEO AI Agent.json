@@ -1,0 +1,312 @@
+{
+  "name": "WORKSHOP 05 - WIKI en METEO AI Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "streaming"
+        }
+      },
+      "id": "2e0d3dd5-bbdb-4cd0-8cf8-a4cac223beac",
+      "name": "Chatbericht ontvangen",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "c5b2e83b-0d4c-4f4e-9458-215c232e7922"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=Je bent een vriendelijke workshop-assistent. Je antwoordt kort en duidelijk in de taal van de gebruiker (standaard Nederlands).\n\nVandaag is het {{ $now.setZone(\"Europe/Brussels\").toFormat(\"cccc d LLLL yyyy, HH:mm\") }}.\n\nJe hebt deze tools:\n- \"Rekenmachine\": gebruik die voor elke berekening, ook eenvoudige.\n- \"Wikipedia\": gebruik die voor feitenvragen over personen, plaatsen, begrippen en geschiedenis.\n- \"Weerbericht (Open-Meteo)\": gebruik die voor vragen over het weer. Bepaal zelf de latitude en longitude van de plaats.\n\nRegels:\n- Kies zelf welke tool je nodig hebt; combineer tools als de vraag dat vraagt.\n- Verzin geen feiten: als een tool niets oplevert, zeg dat eerlijk.\n- Vermeld kort welke tool je gebruikt hebt (bv. \"(bron: Wikipedia)\").",
+          "maxIterations": 6,
+          "enableStreaming": true
+        }
+      },
+      "id": "02b4e35d-0716-44cd-9207-83768c968cd8",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "25c9fea3-f04b-437e-93f3-829a4aa3d3e6",
+      "name": "Gratis LLM (OpenRouter)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        192,
+        272
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "SdHOGlIo9wAgpAQP",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "c58063a7-2b07-463a-b298-c800052263cb",
+      "name": "Kortetermijngeheugen",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        368,
+        272
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "afa3b9af-4ec9-4d17-b24a-7c8fa38747a2",
+      "name": "Rekenmachine",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        592,
+        288
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "ca7dbe6a-66ef-49a8-9dfb-d997343ec8e2",
+      "name": "Wikipedia",
+      "type": "@n8n/n8n-nodes-langchain.toolWikipedia",
+      "typeVersion": 1,
+      "position": [
+        752,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Haalt het actuele weer en de verwachting voor vandaag op voor een locatie. Geef latitude en longitude van de plaats mee (bv. Gent: 51.05, 3.72).",
+        "url": "https://api.open-meteo.com/v1/forecast",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "latitude",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('latitude', 'Breedtegraad van de plaats, bv. 51.05', 'number') }}"
+            },
+            {
+              "name": "longitude",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('longitude', 'Lengtegraad van de plaats, bv. 3.72', 'number') }}"
+            },
+            {
+              "name": "current",
+              "value": "temperature_2m,apparent_temperature,precipitation,wind_speed_10m,weather_code"
+            },
+            {
+              "name": "daily",
+              "value": "temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+            },
+            {
+              "name": "timezone",
+              "value": "Europe/Brussels"
+            },
+            {
+              "name": "forecast_days",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "eacdfff9-1e12-4849-a832-536a1ee5455b",
+      "name": "Weerbericht (Open-Meteo)",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        912,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## WORKSHOP – Mijn WIKI en METEO AI Agent\nEen **AI Agent** = een taalmodel (het brein) dat **zelf beslist** welke tools het gebruikt om een vraag te beantwoorden.\n\n**Alles gratis:** gratis model via OpenRouter (`:free`), geheugen in n8n, tools zonder API-key.\n\n**Testen:** klik op *Open chat* onderaan en probeer:\n- *Wat is 17% van 2450?*\n- *Wie was Pieter Paul Rubens?*\n- *Wat voor weer is het nu in Gent?*\n- *Hoe oud zou Rubens nu zijn?* (Wikipedia + Rekenmachine)\n- *En in Brugge?* (test het geheugen)",
+        "height": 748,
+        "width": 388,
+        "color": 4
+      },
+      "id": "95f88e42-7cec-4df6-a991-be897ed7f1b0",
+      "name": "Sticky Note 6c337eba",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -416,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Trigger\nDe **Chat Trigger** start de flow bij elk chatbericht. Het antwoord wordt **gestreamd** terug naar het chatvenster.",
+        "height": 128,
+        "width": 224,
+        "color": 7
+      },
+      "id": "3cbeca54-a859-4e16-9326-958ee050ef93",
+      "name": "Sticky Note b125b359",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. AI Agent\nHet hart van de flow. De **system message** beschrijft de rol, de tools en de regels. De agent denkt, kiest een tool, leest het resultaat en antwoordt (max. 6 stappen).\n\n👉 Bekijk na elke vraag de **Logs** om te zien welke tools gekozen werden.",
+        "height": 176,
+        "width": 384,
+        "color": 5
+      },
+      "id": "560300b4-15aa-4f5c-828c-f3427d57173a",
+      "name": "Sticky Note 45defbc1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Brein + geheugen\n**Chat Model**: gratis model via OpenRouter. Werkt het niet (rate limit)? Kies een ander `:free`-model.\n**Simple Memory**: onthoudt de laatste 10 berichten per chatsessie, zodat vervolgvragen werken.",
+        "height": 176,
+        "width": 320,
+        "color": 6
+      },
+      "id": "9e64c285-d978-4aae-b54f-329ca2577c1a",
+      "name": "Sticky Note 32a519c6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        176,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 4. Tools (handen van de agent)\n- **Rekenmachine**: exacte berekeningen\n- **Wikipedia**: feitenkennis\n- **Weerbericht**: HTTP Request naar de gratis Open-Meteo API. De agent vult latitude en longitude zelf in (via de fromAI-functie, het ✨-icoon naast het veld).\n\n💡 Oefening: voeg zelf een tool toe of schrap er één en kijk hoe de agent zich aanpast.",
+        "height": 208,
+        "width": 480,
+        "color": 3
+      },
+      "id": "76f02564-d4cb-4a6a-bf77-fccaad860193",
+      "name": "Sticky Note efcf5970",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        560,
+        432
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chatbericht ontvangen": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gratis LLM (OpenRouter)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kortetermijngeheugen": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rekenmachine": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wikipedia": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weerbericht (Open-Meteo)": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "e6c9ebc5-b9d3-4e24-bee7-d7fb42f9f432",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "54cf6270945fc378f3d5d65c0dab8fde0d2e08c541ab5bf5973fab1adb6b43ac"
+  },
+  "nodeGroups": [],
+  "id": "etzu1YYO7qt6vWZN",
+  "tags": [
+    {
+      "updatedAt": "2026-03-27T14:39:53.561Z",
+      "createdAt": "2026-03-27T14:39:53.561Z",
+      "id": "5ENzjA3zJ4gjtAMS",
+      "name": "DVLP"
+    }
+  ]
+}
