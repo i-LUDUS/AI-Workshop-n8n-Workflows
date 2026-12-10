@@ -4,46 +4,59 @@
     {
       "parameters": {
         "formTitle": "Vector database - Document Loader",
-        "formDescription": "Upsert a document into the Qdrant vector database",
+        "formDescription": "Upload één document (PDF, DOCX of TXT) om het in de Qdrant-collectie Human_Resources te laden.",
         "formFields": {
           "values": [
             {
               "fieldLabel": "File",
-              "fieldType": "file"
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf,.docx,.txt",
+              "requiredField": true
             }
           ]
         },
-        "options": {}
+        "options": {
+          "buttonLabel": "Uploaden",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Je document wordt verwerkt en in de vector database geladen."
+            }
+          }
+        }
       },
+      "id": "167710e4-af25-4458-8d9e-87df93fab87d",
+      "name": "Document uploaden",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.6,
       "position": [
-        -496,
-        -144
+        -416,
+        0
       ],
-      "id": "e9a435e8-b16e-4015-828c-5273078642ad",
-      "name": "On form submission",
-      "webhookId": "f4e23c38-1889-4457-bee1-b5cbb54d0f04"
+      "webhookId": "dd603874-6a2f-47d3-9c06-627efdd3d6e6"
     },
     {
       "parameters": {
         "mode": "insert",
         "qdrantCollection": {
           "__rl": true,
-          "value": "Human_Resources",
           "mode": "list",
+          "value": "Human_Resources",
           "cachedResultName": "Human_Resources"
         },
         "options": {}
       },
+      "id": "e739fad6-8fb4-4fa7-a0b6-7a8de554ab5c",
+      "name": "Qdrant – upsert in Human_Resources",
       "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
       "typeVersion": 1.3,
       "position": [
-        -224,
-        -144
+        -48,
+        0
       ],
-      "id": "36a5cd30-6a08-475c-9d05-e02b5f37b759",
-      "name": "Qdrant Vector Store",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
       "credentials": {
         "qdrantApi": {
           "id": "ffTuLrMrUTlFVgXu",
@@ -53,87 +66,223 @@
     },
     {
       "parameters": {
-        "dataType": "binary",
+        "model": "@cf/baai/bge-m3",
         "options": {}
       },
-      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
-      "typeVersion": 1.1,
-      "position": [
-        -48,
-        48
-      ],
-      "id": "f6a2b207-e331-4575-947a-7bd088863b7f",
-      "name": "Default Data Loader"
-    },
-    {
-      "parameters": {
-        "model": "=@cf/baai/bge-m3",
-        "options": {}
-      },
+      "id": "0349b455-1ccb-4eca-831b-9eacd3fc038f",
+      "name": "Embeddings – Cloudflare bge-m3",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        -288,
-        64
+        -128,
+        352
       ],
-      "id": "706f34ed-da1d-4fbc-a93d-b290af22467b",
-      "name": "Embeddings OpenAI",
       "credentials": {
         "openAiApi": {
           "id": "OTxGcm4u0CusUu3n",
           "name": "Cloudfare"
         }
       }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "bestandsnaam",
+                "value": "={{ $('Document uploaden').item.json.File[0].filename }}"
+              },
+              {
+                "name": "bestandstype",
+                "value": "={{ $('Document uploaden').item.json.File[0].mimetype }}"
+              },
+              {
+                "name": "geupload_op",
+                "value": "={{ $('Document uploaden').item.json.submittedAt }}"
+              },
+              {
+                "name": "bron",
+                "value": "workshop-uploadformulier"
+              }
+            ]
+          }
+        }
+      },
+      "id": "47f1c81f-8342-470d-b6dd-d577f180e758",
+      "name": "Document inlezen + metadata",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        64,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 150,
+        "options": {}
+      },
+      "id": "3c3ed486-511b-4e37-8350-5f6d86502220",
+      "name": "Chunks – 800 tekens, 150 overlap",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        160,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## WORKSHOP  – RAG: Upsert-flow (Qdrant)\nDeze flow laadt een document in de vector database.\n\n**Formulier → inlezen → in stukken knippen → embedden → opslaan in Qdrant**\n\n- Collectie: `Human_Resources`\n- Embeddingmodel: `@cf/baai/bge-m3` (Cloudflare, **1024 dimensies**)\n- Chunks: 800 tekens, 150 overlap\n\n⚠️ De query-flow moet **hetzelfde embeddingmodel** gebruiken, anders passen de vectoren niet.\n⚠️ Elke upload voegt toe: upload je hetzelfde bestand opnieuw, dan krijg je dubbele chunks.",
+        "height": 796,
+        "width": 344,
+        "color": 4
+      },
+      "id": "634c03d2-51ba-4dc3-9de4-a97255afbeec",
+      "name": "Sticky Note 0ad541b0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -880,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Formulier\nDeelnemers uploaden één bestand (PDF, DOCX of TXT). Het veld is verplicht.\n\nTest met **Execute workflow** en open de test-URL van het formulier.",
+        "height": 312,
+        "width": 300,
+        "color": 7
+      },
+      "id": "293678f4-830f-419c-8b24-f090ec8e1c44",
+      "name": "Sticky Note 161213b7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -528,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Qdrant Vector Store (insert)\nKrijgt het bestand binnen en stuurt het naar de twee sub-nodes eronder:\n- **Document inlezen** maakt tekst + metadata\n- **Embeddings** zet elke chunk om in een vector\n\nDaarna slaat Qdrant per chunk een punt op: vector + payload (`content` + `metadata`). Bij een fout probeert de node het tot 3 keer opnieuw.",
+        "height": 312,
+        "width": 540,
+        "color": 5
+      },
+      "id": "65276ee2-4965-494b-a8fd-d48857364064",
+      "name": "Sticky Note 0025e37c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -208,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Inlezen, chunken en metadata\n- **Loader `auto`** herkent PDF, DOCX en TXT.\n- **Text Splitter**: 800 tekens per chunk, 150 tekens overlap zodat zinnen op de grens niet verloren gaan.\n- **Metadata**: bestandsnaam, bestandstype, uploadmoment en bron. Daarmee kan de query-flow bronnen tonen en filteren.\n\n💡 Oefening: zet de chunkgrootte op 300 of 2000 en vergelijk de antwoorden in de query-flow.",
+        "height": 368,
+        "width": 328,
+        "color": 6
+      },
+      "id": "76eb464f-c7c1-4903-a3cb-d281f572bd3b",
+      "name": "Sticky Note bfe8888d",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        320,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 4. Embeddings\nCloudflare Workers AI via de OpenAI-compatibele credential **Cloudfare**.\nModel `@cf/baai/bge-m3`: meertalig (goed voor Nederlands), 1024 dimensies.",
+        "height": 340,
+        "width": 524,
+        "color": 3
+      },
+      "id": "345e3f45-6823-4ce9-9476-2c94c726bc55",
+      "name": "Sticky Note 1ff45137",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -512,
+        160
+      ]
     }
   ],
   "pinData": {},
   "connections": {
-    "On form submission": {
+    "Document uploaden": {
       "main": [
         [
           {
-            "node": "Qdrant Vector Store",
+            "node": "Qdrant – upsert in Human_Resources",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Default Data Loader": {
+    "Embeddings – Cloudflare bge-m3": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant – upsert in Human_Resources",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document inlezen + metadata": {
       "ai_document": [
         [
           {
-            "node": "Qdrant Vector Store",
+            "node": "Qdrant – upsert in Human_Resources",
             "type": "ai_document",
             "index": 0
           }
         ]
       ]
     },
-    "Embeddings OpenAI": {
-      "ai_embedding": [
+    "Chunks – 800 tekens, 150 overlap": {
+      "ai_textSplitter": [
         [
           {
-            "node": "Qdrant Vector Store",
-            "type": "ai_embedding",
+            "node": "Document inlezen + metadata",
+            "type": "ai_textSplitter",
             "index": 0
           }
         ]
       ]
     }
   },
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
     "availableInMCP": true
   },
-  "versionId": "121cb119-9789-4e82-89ff-77c7f4c32d7b",
+  "versionId": "e0cb7d35-33b3-4a44-adc2-cc1c8a397ef7",
   "meta": {
-    "templateCredsSetupCompleted": true,
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
     "instanceId": "54cf6270945fc378f3d5d65c0dab8fde0d2e08c541ab5bf5973fab1adb6b43ac"
   },
   "nodeGroups": [],
-  "id": "hTBDR4ePVdFaDGQC",
-  "tags": []
+  "id": "uiRJTrvyyZZhTeVv",
+  "tags": [
+    {
+      "updatedAt": "2026-03-27T14:39:53.561Z",
+      "createdAt": "2026-03-27T14:39:53.561Z",
+      "id": "5ENzjA3zJ4gjtAMS",
+      "name": "DVLP"
+    }
+  ]
 }
